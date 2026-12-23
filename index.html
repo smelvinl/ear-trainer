@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ear trainer</title>
+<meta name="claude:search" content="An ear training game for musicians. Listen to a random piano note or chord and pick the right answer from four choices: in pitch mode, the note name and its octave (like C4 or F#3); in chord mode, the chord type, with easy, medium and hard levels. A deep red header sits over a piano keyboard that lights up the answer. Also known as a pitch quiz, perfect pitch trainer or chord recognition drill.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ear Trainer">
+<meta name="theme-color" content="#8f1530">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Sora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#140a0d);--ink:light-dark(#16110f,#f4ecee);--soft:light-dark(#6b6062,#b5a7ab);
+--red:#8f1530;--red2:light-dark(#f6e6ea,#2a1218);--line:light-dark(#e6dadd,#3a2329);
+--ok:#1b7f4b;--bad:#c2252e;--gold:#e0a400;--card:light-dark(#fff,#1d1014)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip;
+ -webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
+.wrap{max-width:640px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:600 32px/1.05 Fraunces,Georgia,serif;margin:0}
+.score{text-align:right;font-size:13px;opacity:.9;line-height:1.3}
+.score b{font-size:20px;display:block}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin-top:14px}
+.tabs button{background:none;border:0;border-bottom:4px solid transparent;color:#fff;opacity:.7;padding:12px;font-weight:600;min-height:48px}
+.tabs button[aria-selected=true]{opacity:1;border-color:#fff}
+main{padding:16px}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--red2);padding:4px;border-radius:12px;margin-bottom:14px}
+.levels button{border:0;background:none;border-radius:9px;min-height:44px;font-weight:600;color:var(--soft)}
+.levels button[aria-pressed=true]{background:var(--card);color:var(--red);box-shadow:0 1px 3px #0002}
+:root:not([data-theme=light]) .levels button[aria-pressed=true]{color:light-dark(var(--red),#ff8aa3)}
+.hint{font-size:13px;color:var(--soft);margin:0 0 12px;min-height:20px}
+.stage{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.play{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--red);color:#fff;border:0;border-radius:16px;min-height:76px;font-size:19px;font-weight:600;box-shadow:0 6px 18px #8f153044}
+.play:active{transform:scale(.98)}
+.play svg{width:28px;height:28px}
+.side{display:grid;gap:8px}
+.side button{border:1.5px solid var(--line);background:var(--card);border-radius:12px;min-height:34px;padding:0 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.kb{width:100%;margin:6px 0 14px;border-radius:10px;overflow:hidden;background:#111;padding:6px 4px 4px}
+.kb svg{display:block;width:100%;height:auto}
+.kb text{font:600 7px Sora,sans-serif;fill:#888;pointer-events:none}
+.w{fill:#fbfaf7;stroke:#222;stroke-width:.4}.b{fill:#1a1a1a}
+.w.on{fill:#f5c542}.b.on{fill:#d99a00}.w.got{fill:#e57a8e}.b.got{fill:#b5394f}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{border:2px solid var(--line);background:var(--card);border-radius:14px;min-height:72px;padding:8px;font-size:18px;font-weight:600;line-height:1.15}
+.opt small{display:block;font-size:13px;font-weight:400;color:var(--soft);margin-top:3px}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--ok);color:#fff}.opt.right small{color:#e3f5ea}
+.opt.wrong{border-color:var(--bad);background:var(--bad);color:#fff}.opt.wrong small{color:#fde3e4}
+.opt.dim{opacity:.45}
+.fb{min-height:56px;margin:14px 0 4px;font-size:15px}
+.fb b{font-size:18px}
+.next{width:100%;min-height:54px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px}
+[hidden]{display:none!important}
+.stats{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:18px;padding-top:12px;font-size:13px;color:var(--soft)}
+.stats button{border:0;background:none;color:var(--soft);text-decoration:underline;font-size:13px;min-height:44px}
+@media(prefers-reduced-motion:no-preference){.opt,.play{transition:transform .12s,background .15s}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Ear trainer</h1>
+   <div class="score"><b id="streak">0</b>streak · best <span id="best">0</span></div>
+  </div>
+  <div class="tabs" role="tablist">
+   <button role="tab" id="tab-pitch" aria-selected="true">Pitch</button>
+   <button role="tab" id="tab-chord" aria-selected="false">Chords</button>
+  </div>
+ </div>
+</header>
+<main class="wrap">
+ <div class="levels" id="levels" hidden>
+  <button data-l="easy" aria-pressed="true">Easy</button>
+  <button data-l="medium" aria-pressed="false">Medium</button>
+  <button data-l="hard" aria-pressed="false">Hard</button>
+ </div>
+ <p class="hint" id="hint">Which note is it, and in which octave? Middle C is C4.</p>
+ <div class="stage">
+  <button class="play" id="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><span id="playlbl">Tap to start</span></button>
+  <div class="side">
+   <button id="ref">Hear A4</button>
+   <button id="arp" hidden>Arpeggio</button>
+  </div>
+ </div>
+ <div class="kb" id="kb" aria-label="Piano keyboard. Tap a key to hear it."></div>
+ <div class="opts" id="opts"></div>
+ <div class="fb" id="fb" aria-live="polite"></div>
+ <button class="next" id="next" hidden>Next</button>
+ <div class="stats"><span id="acc">No answers yet</span><button id="reset">Reset stats</button></div>
+</main>
+<script>
+{
+const NOTES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const FLATS=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const ROOTS=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const KB_LO=36,KB_HI=96;            // keyboard drawn C2..C7
+const P_LO=36,P_HI=84;              // pitch quiz C2..C6
+const Q={
+ maj:{n:'Major',s:'1 3 5',iv:[0,4,7]},
+ min:{n:'Minor',s:'1 ♭3 5',iv:[0,3,7]},
+ dim:{n:'Diminished',s:'1 ♭3 ♭5',iv:[0,3,6]},
+ aug:{n:'Augmented',s:'1 3 ♯5',iv:[0,4,8]},
+ sus2:{n:'Sus2',s:'1 2 5',iv:[0,2,7]},
+ sus4:{n:'Sus4',s:'1 4 5',iv:[0,5,7]},
+ dom7:{n:'Dominant 7',s:'1 3 5 ♭7',iv:[0,4,7,10]},
+ maj7:{n:'Major 7',s:'1 3 5 7',iv:[0,4,7,11]},
+ min7:{n:'Minor 7',s:'1 ♭3 5 ♭7',iv:[0,3,7,10]},
+ maj6:{n:'Major 6',s:'1 3 5 6',iv:[0,4,7,9]},
+ min6:{n:'Minor 6',s:'1 ♭3 5 6',iv:[0,3,7,9]},
+ hdim:{n:'Half-dim 7',s:'1 ♭3 ♭5 ♭7',iv:[0,3,6,10]},
+ dim7:{n:'Diminished 7',s:'1 ♭3 ♭5 𝄫7',iv:[0,3,6,9]},
+ mmaj7:{n:'Minor-major 7',s:'1 ♭3 5 7',iv:[0,3,7,11]},
+ aug7:{n:'Augmented 7',s:'1 3 ♯5 ♭7',iv:[0,4,8,10]},
+ dom9:{n:'Dominant 9',s:'1 3 5 ♭7 9',iv:[0,4,7,10,14]},
+ maj9:{n:'Major 9',s:'1 3 5 7 9',iv:[0,4,7,11,14]},
+ min9:{n:'Minor 9',s:'1 ♭3 5 ♭7 9',iv:[0,3,7,10,14]}
+};
+const LEVELS={
+ easy:{q:['maj','min','dim','aug'],inv:false,hint:'Triads in root position: major, minor, diminished and augmented.'},
+ medium:{q:['maj','min','sus2','sus4','dom7','maj7','min7'],inv:false,hint:'Suspended chords and the three main 7th chords, in root position.'},
+ hard:{q:['dom7','maj7','min7','maj6','min6','hdim','dim7','mmaj7','aug7','dom9','maj9','min9'],inv:true,hint:'Altered 7ths, 6ths and 9ths, played in random inversions.'}
+};
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const nameOf=m=>NOTES[m%12]+(Math.floor(m/12)-1);
+const altOf=m=>NOTES[m%12].includes('♯')?FLATS[m%12]+(Math.floor(m/12)-1):'';
+
+// ---------- state ----------
+const blank=()=>({pitch:{c:0,t:0},chord:{easy:{c:0,t:0},medium:{c:0,t:0},hard:{c:0,t:0}},streak:0,best:0});
+let S={mode:'pitch',level:'easy',stats:blank()};
+try{const s=JSON.parse(localStorage.getItem('eartrainer'));if(s&&s.stats)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('eartrainer',JSON.stringify(S))}catch(e){}};
+let round=null,answered=false;
+
+// ---------- audio ----------
+let ctx=null,out=null;
+function audio(){
+ if(!ctx){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
+  out=ctx.createGain();out.gain.value=.8;out.connect(comp);comp.connect(ctx.destination);
+ }
+ if(ctx.state!=='running')ctx.resume();
+ return ctx;
+}
+const freq=m=>440*Math.pow(2,(m-69)/12);
+function tone(m,t,dur,vol){
+ const f=freq(m),B=.00035,tau=Math.max(.5,2.6-(m-36)*.035);
+ const g=ctx.createGain(),lp=ctx.createBiquadFilter();
+ lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(12000,f*9),t);lp.frequency.exponentialRampToValueAtTime(Math.max(400,f*2.5),t+dur);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);
+ g.gain.setTargetAtTime(vol*.35,t+.006,tau*.25);g.gain.setTargetAtTime(0,t+dur,.08);
+ lp.connect(g);g.connect(out);
+ [1,.55,.32,.2,.13,.08,.05].forEach((a,i)=>{
+  const n=i+1,pf=n*f*Math.sqrt(1+B*n*n);if(pf>16000)return;
+  const o=ctx.createOscillator(),og=ctx.createGain();
+  o.frequency.value=pf;o.type='sine';
+  og.gain.setValueAtTime(a,t);og.gain.setTargetAtTime(0,t,tau/(1+i*.8));
+  o.connect(og);og.connect(lp);o.start(t);o.stop(t+dur+.5);
+ });
+}
+function play(notes,arp){
+ audio();const t=ctx.currentTime+.04,v=.5/Math.sqrt(notes.length);
+ notes.forEach((m,i)=>tone(m,t+(arp?i*.38:i*.012),arp?2.2:2.4,v));
+}
+
+// ---------- keyboard ----------
+const isBlack=m=>[1,3,6,8,10].includes(m%12);
+const keys={};
+(function drawKb(){
+ const W=10,H=46,BW=6,BH=29;let x=0,w='',b='';
+ for(let m=KB_LO;m<=KB_HI;m++){
+  if(isBlack(m)){b+=`<rect class="b" data-m="${m}" x="${x-BW/2}" y="0" width="${BW}" height="${BH}" rx=".8"/>`}
+  else{w+=`<rect class="w" data-m="${m}" x="${x}" y="0" width="${W}" height="${H}" rx="1"/>`+(m%12===0?`<text x="${x+W/2}" y="${H-3}" text-anchor="middle">C${m/12-1}</text>`:'');x+=W}
+ }
+ $('kb').innerHTML=`<svg viewBox="0 0 ${x} ${H}" role="img">${w}${b}</svg>`;
+ $('kb').querySelectorAll('rect').forEach(r=>keys[r.dataset.m]=r);
+ $('kb').addEventListener('pointerdown',e=>{const m=+e.target.dataset?.m;if(m){play([m]);flash([m])}});
+})();
+function mark(ms,cls){Object.values(keys).forEach(k=>k.classList.remove(cls));ms.forEach(m=>keys[m]?.classList.add(cls))}
+let ft;function flash(ms){mark(ms,'got');clearTimeout(ft);ft=setTimeout(()=>mark([],'got'),500)}
+
+// ---------- rounds ----------
+function newRound(){
+ answered=false;$('fb').innerHTML='';$('next').hidden=true;mark([],'on');
+ if(S.mode==='pitch'){
+  const m=P_LO+rnd(P_HI-P_LO+1);
+  const pool=[m+12,m-12].filter(x=>x>=P_LO&&x<=P_HI);
+  const near=shuffle([1,-1,2,-2,3,-3,5,-5].map(d=>m+d).filter(x=>x>=P_LO&&x<=P_HI));
+  const wrong=[pool[rnd(pool.length)]];
+  for(const x of near){if(wrong.length>=3)break;if(!wrong.includes(x))wrong.push(x)}
+  round={notes:[m],answer:m,opts:shuffle([m,...wrong.slice(0,3)]).map(x=>({k:x,label:nameOf(x),sub:altOf(x)}))};
+ }else{
+  const L=LEVELS[S.level],k=L.q[rnd(L.q.length)],r=rnd(12),base=48+r;
+  let notes=Q[k].iv.map(i=>base+i),n=0;
+  if(L.inv){n=rnd(Math.min(notes.length,4));for(let i=0;i<n;i++)notes.push(notes.shift()+12);if(notes[0]>57)notes=notes.map(x=>x-12)}
+  const others=shuffle(L.q.filter(x=>x!==k)).slice(0,3);
+  round={notes,answer:k,root:r,inv:n,
+   opts:shuffle([k,...others]).map(x=>({k:x,label:Q[x].n,sub:Q[x].s}))};
+ }
+ $('opts').innerHTML=round.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}${o.sub?`<small>${o.sub}</small>`:''}</button>`).join('');
+ $('playlbl').textContent='Play again';
+ play(round.notes);
+}
+function answer(i){
+ if(answered||!round)return;answered=true;
+ const o=round.opts[i],ok=o.k===round.answer,st=S.mode==='pitch'?S.stats.pitch:S.stats.chord[S.level];
+ st.t++;if(ok){st.c++;S.stats.streak++;S.stats.best=Math.max(S.stats.best,S.stats.streak)}else S.stats.streak=0;
+ document.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;const x=round.opts[j];
+  b.classList.add(x.k===round.answer?'right':j===i?'wrong':'dim')});
+ mark(round.notes,'on');
+ let what;
+ if(S.mode==='pitch'){const m=round.answer;what=`${nameOf(m)}${altOf(m)?' / '+altOf(m):''}, ${Math.round(freq(m))} Hz`}
+ else{const q=Q[round.answer],inv=['root position','1st inversion','2nd inversion','3rd inversion'][round.inv];
+  what=`${ROOTS[round.root]} ${q.n.toLowerCase()} (${q.s})${LEVELS[S.level].inv?', '+inv:''}`}
+ $('fb').innerHTML=`<b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'Correct!':'Not quite.'}</b> It was ${what}.`;
+ $('next').hidden=false;$('next').focus({preventScroll:true});
+ save();stats();
+}
+function stats(){
+ const st=S.mode==='pitch'?S.stats.pitch:S.stats.chord[S.level];
+ $('streak').textContent=S.stats.streak;$('best').textContent=S.stats.best;
+ $('acc').textContent=st.t?`${S.mode==='pitch'?'Pitch':S.level[0].toUpperCase()+S.level.slice(1)+' chords'}: ${st.c}/${st.t} correct (${Math.round(st.c/st.t*100)}%)`:'No answers yet in this mode';
+}
+function setMode(m,lv){
+ S.mode=m;if(lv)S.level=lv;round=null;answered=false;
+ $('tab-pitch').setAttribute('aria-selected',m==='pitch');$('tab-chord').setAttribute('aria-selected',m==='chord');
+ $('levels').hidden=m!=='chord';$('arp').hidden=m!=='chord';
+ document.querySelectorAll('#levels button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===S.level));
+ $('hint').textContent=m==='pitch'?'Which note is it, and in which octave? Middle C is C4.':LEVELS[S.level].hint;
+ $('opts').innerHTML='';$('fb').innerHTML='';$('next').hidden=true;mark([],'on');
+ $('playlbl').textContent='Play';
+ save();stats();
+}
+$('tab-pitch').onclick=()=>setMode('pitch');
+$('tab-chord').onclick=()=>setMode('chord');
+$('levels').onclick=e=>{const l=e.target.dataset?.l;if(l)setMode('chord',l)};
+$('play').onclick=()=>round?play(round.notes):newRound();
+$('next').onclick=newRound;
+$('ref').onclick=()=>{play([69]);flash([69])};
+$('arp').onclick=()=>round?play([...round.notes].sort((a,b)=>a-b),true):newRound();
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(b)answer(+b.dataset.i)};
+$('reset').onclick=()=>{S.stats=blank();save();stats()};
+addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='4')answer(+e.key-1);else if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key==='Enter'&&answered)newRound()});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+setMode(S.mode);
+}
+</script>
+</body>
+</html>
